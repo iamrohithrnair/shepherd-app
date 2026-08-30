@@ -18,6 +18,7 @@ export default function Home() {
   const [agents, setAgents] = useState(initialAgents)
   const [selected, setSelected] = useState('atlas')
   const [provider, setProvider] = useState<'codex' | 'claude'>('codex')
+  const [prompt, setPrompt] = useState('Review the launch-day workspace. Make the next concrete improvement, then summarize the result.')
   const [deploying, setDeploying] = useState(false)
   const [message, setMessage] = useState('All systems flowing')
   const active = agents.find((agent) => agent.id === selected) ?? agents[0]
@@ -36,7 +37,7 @@ export default function Home() {
     setDeploying(true)
     setMessage('Provisioning a fresh Daytona sandbox…')
     try {
-      const response = await fetch('/api/deploy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, prompt: 'Review the launch-day workspace. Make the next concrete improvement, then summarize the result.' }) })
+      const response = await fetch('/api/deploy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, prompt }) })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error)
       const name = data.name ?? `Agent ${data.id.slice(0, 6)}`
@@ -67,7 +68,7 @@ export default function Home() {
       </aside>
 
       <section className="constellation" aria-label="Agent topology">
-        <div className="constellation-head"><div><p className="eyebrow">LIVE TOPOLOGY</p><h1>One thought, many hands.</h1></div><div className="health"><span>●</span> 4 agents active</div></div>
+        <div className="constellation-head"><div><p className="eyebrow">LIVE TOPOLOGY</p><h1>One thought, many hands.</h1><label className="brief"><span>MISSION BRIEF</span><input value={prompt} onChange={(event) => setPrompt(event.target.value)} maxLength={4000} aria-label="Agent mission brief" /></label></div><div className="health"><span>●</span> {agents.filter((agent) => agent.state === 'running').length} agents active</div></div>
         <div className="orbit orbit-a" /><div className="orbit orbit-b" /><div className="grid-glow" />
         <svg className="threads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="49" y1="42" x2="27" y2="23"/><line x1="49" y1="42" x2="25" y2="70"/><line x1="49" y1="42" x2="75" y2="21"/><line x1="49" y1="42" x2="76" y2="72"/></svg>
         {agents.map((agent) => <button key={agent.id} onClick={() => setSelected(agent.id)} className={`node ${selected === agent.id ? 'focus' : ''}`} style={{ left: `${agent.x}%`, top: `${agent.y}%`, '--agent': agent.color } as React.CSSProperties}><span className="node-core" /><b>{agent.name}</b><small>{agent.role}</small></button>)}
