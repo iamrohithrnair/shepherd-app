@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 type Agent = { id: string; name: string; role: string; state: 'running' | 'waiting' | 'ready'; x: number; y: number; color: string; detail: string }
 
@@ -17,22 +17,33 @@ const events = ['Atlas assigned Scout a market map', 'Forge provisioned a TypeSc
 export default function Home() {
   const [agents, setAgents] = useState(initialAgents)
   const [selected, setSelected] = useState('atlas')
+  const [provider, setProvider] = useState<'codex' | 'claude'>('codex')
   const [deploying, setDeploying] = useState(false)
   const [message, setMessage] = useState('All systems flowing')
   const active = agents.find((agent) => agent.id === selected) ?? agents[0]
+
+  useEffect(() => {
+    fetch('/api/agents').then((response) => response.ok ? response.json() : []).then((live) => {
+      if (!Array.isArray(live) || !live.length) return
+      setAgents((current) => [...current, ...live.map((agent, index) => ({
+        id: agent.id, name: agent.name, role: `${agent.provider} workspace`, state: (agent.state === 'started' ? 'running' : 'waiting') as Agent['state'],
+        x: 61 + index * 7, y: 59 + index * 8, color: '#60a5fa', detail: `Daytona sandbox ${agent.id.slice(0, 8)}`,
+      }))])
+    }).catch(() => undefined)
+  }, [])
 
   async function deploy() {
     setDeploying(true)
     setMessage('Provisioning a fresh Daytona sandbox…')
     try {
-      const response = await fetch('/api/deploy', { method: 'POST' })
+      const response = await fetch('/api/deploy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, prompt: 'Review the launch-day workspace. Make the next concrete improvement, then summarize the result.' }) })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error)
-      const name = data.demo ? 'Pioneer' : `Agent ${data.id.slice(0, 6)}`
-      const agent: Agent = { id: data.id, name, role: 'New workspace', state: 'running', x: 55, y: 79, color: '#60a5fa', detail: data.demo ? 'Demo deployment ready — add DAYTONA_API_KEY for live sandboxes' : `Daytona sandbox ${data.id}` }
+      const name = data.name ?? `Agent ${data.id.slice(0, 6)}`
+      const agent: Agent = { id: data.id, name, role: `${provider} workspace`, state: 'running', x: 55, y: 79, color: '#60a5fa', detail: `Live Daytona sandbox ${data.id.slice(0, 8)}` }
       setAgents((current) => [...current, agent])
       setSelected(agent.id)
-      setMessage(data.demo ? 'Demo agent deployed — connect Daytona to go live' : 'Sandbox deployed and agent is online')
+      setMessage(`${provider === 'codex' ? 'Codex' : 'Claude Code'} is running in a fresh sandbox`)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Deployment failed')
     } finally { setDeploying(false) }
@@ -42,6 +53,7 @@ export default function Home() {
     <header className="topbar">
       <a className="brand" href="#"><span>✦</span> shephered</a>
       <div className="mission"><i /> <span>Mission control</span><b>Project: launch-day</b></div>
+      <label className="provider"><span>agent</span><select value={provider} onChange={(event) => setProvider(event.target.value as 'codex' | 'claude')}><option value="codex">Codex</option><option value="claude">Claude Code</option></select></label>
       <button className="deploy" onClick={deploy} disabled={deploying}>{deploying ? 'Deploying…' : 'Deploy agent'} <span>↗</span></button>
     </header>
 
@@ -51,7 +63,7 @@ export default function Home() {
         <div className="agent-list">{agents.map((agent) => <button key={agent.id} className={`agent-row ${selected === agent.id ? 'selected' : ''}`} onClick={() => setSelected(agent.id)}>
           <span className="avatar" style={{ '--agent': agent.color } as React.CSSProperties}>{agent.name.slice(0, 1)}</span><span><strong>{agent.name}</strong><small>{agent.role}</small></span><i className={`status ${agent.state}`} />
         </button>)}</div>
-        <div className="sidebar-foot"><span className="signal" /> daytona connected <small>API-ready</small></div>
+        <div className="sidebar-foot"><span className="signal" /> Daytona connected <small>live API</small></div>
       </aside>
 
       <section className="constellation" aria-label="Agent topology">

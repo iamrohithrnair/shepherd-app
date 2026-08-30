@@ -4,7 +4,7 @@ Shephered is a small control room for a flock of coding agents. It gives a lead 
 
 ## The demo
 
-The included **launch-day** mission shows five agents splitting a product launch: research, build, copy, and verification return work to a lead. Click any node to inspect it. **Deploy agent** adds an agent immediately in demo mode; with Daytona credentials it creates a real isolated sandbox and runs an online check inside it.
+The included **launch-day** mission shows five agents splitting a product launch: research, build, copy, and verification return work to a lead. Click any node to inspect it. **Deploy agent** creates a real isolated Daytona sandbox, starts a durable background session, installs the selected coding CLI, and gives it the launch task.
 
 ## Run it
 
@@ -14,13 +14,13 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The UI works without credentials. To make deployment live, add `DAYTONA_API_KEY` to `.env.local`; `DAYTONA_API_URL` and `DAYTONA_TARGET` are optional for non-default Daytona deployments.
+Open [http://localhost:3000](http://localhost:3000). Add `DAYTONA_API_KEY` to `.env.local`; `DAYTONA_API_URL` and `DAYTONA_TARGET` are optional for non-default Daytona deployments. Add `OPENAI_API_KEY` to launch Codex or `ANTHROPIC_API_KEY` to launch Claude Code. These values are server-only and must never be committed.
 
 ## What is deliberately minimal
 
-- No database: the display state lives in the browser; Daytona is the authority for a real deployed sandbox.
-- No agent runtime or model wrapper: this is a fast control surface for isolated workspaces.
-- One API route creates the sandbox, labels it, sets a 30-minute auto-stop, and verifies the shell is reachable.
+- No database: Daytona is the authority for live sandboxes and sessions.
+- No copied terminal runtime: each agent gets a managed background session in its own sandbox.
+- Two small API routes: one launches an agent and one lists the live flock.
 
 ## Verify
 
