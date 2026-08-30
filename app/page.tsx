@@ -18,7 +18,7 @@ export default function Home() {
   const [agents, setAgents] = useState(initialAgents)
   const [selected, setSelected] = useState('atlas')
   const [provider, setProvider] = useState<'codex' | 'claude'>('codex')
-  const [prompt, setPrompt] = useState('Review the launch-day workspace. Make the next concrete improvement, then summarize the result.')
+  const [prompt, setPrompt] = useState('Run the tests, fix the checkout bug with the smallest safe change, run the tests again, and summarize the fix.')
   const [deploying, setDeploying] = useState(false)
   const [message, setMessage] = useState('All systems flowing')
   const active = agents.find((agent) => agent.id === selected) ?? agents[0]

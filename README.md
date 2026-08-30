@@ -6,6 +6,8 @@ Shephered is a small control room for a flock of coding agents. It gives a lead 
 
 The included **launch-day** mission shows five agents splitting a product launch: research, build, copy, and verification return work to a lead. Click any node to inspect it. **Deploy agent** creates a real isolated Daytona sandbox, starts a durable background session, installs the selected coding CLI, and gives it the launch task.
 
+Every launch also includes a tiny checkout bug challenge in `workspace/`: `npm test` initially fails because express delivery is charged alongside standard delivery. The agent is asked to make the smallest safe fix and prove it with the test suite.
+
 ## Run it
 
 ```bash
