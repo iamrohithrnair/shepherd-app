@@ -16,6 +16,7 @@ sdkconfig.old
 node_modules/
 .next/
 .env.local
+*.mov
 
 # Secrets & credentials
 secrets.h

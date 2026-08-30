@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 
 type Agent = { id: string; name: string; role: string; state: 'running' | 'waiting' | 'ready'; x: number; y: number; color: string; detail: string }
+type DemoCue = { chapter: string; title: string; body: string }
+type DemoStage = { state: Agent['state']; detail: string; notice: string; cue: DemoCue }
 
 const initialAgents: Agent[] = [
   { id: 'atlas', name: 'Atlas', role: 'Lead agent', state: 'running', x: 49, y: 42, color: '#a78bfa', detail: 'Synthesizing the launch brief' },
@@ -13,6 +15,14 @@ const initialAgents: Agent[] = [
 ]
 
 const events = ['Atlas assigned Scout a market map', 'Forge provisioned a TypeScript workspace', 'Quill finished the launch narrative', 'Verify is waiting for the preview build']
+const demoStages: DemoStage[] = [
+  { state: 'waiting', detail: 'Mission accepted · checkout repair', notice: 'mission brief received', cue: { chapter: '01 / 06', title: 'Give the work a clear owner.', body: 'A single plain-English brief becomes a focused, isolated task.' } },
+  { state: 'waiting', detail: 'Daytona workspace ready · dependencies isolated', notice: 'workspace provisioned', cue: { chapter: '02 / 06', title: 'Deploy without touching your machine.', body: 'Each agent receives its own disposable cloud workspace.' } },
+  { state: 'running', detail: 'Running npm test · express delivery is overcharged', notice: 'failing test found', cue: { chapter: '03 / 06', title: 'See the blocker, not just a terminal.', body: 'The agent finds a concrete failing test and makes its work visible.' } },
+  { state: 'running', detail: 'Tracing checkoutTotal · standard and express shipping overlap', notice: 'root cause identified', cue: { chapter: '04 / 06', title: 'Follow the reasoning path.', body: 'The topology shows attention flowing toward the active workspace.' } },
+  { state: 'running', detail: 'Updating the delivery calculation with one safe change', notice: 'smallest safe fix in progress', cue: { chapter: '05 / 06', title: 'Keep the change small and provable.', body: 'The agent fixes the cause, then validates the result.' } },
+  { state: 'ready', detail: 'npm test ✓ · 2 tests passed', notice: 'checkout repair complete', cue: { chapter: '06 / 06', title: 'Return with evidence.', body: 'The workspace is ready, the test passes, and the team can move on.' } },
+]
 
 export default function Home() {
   const [agents, setAgents] = useState(initialAgents)
@@ -21,23 +31,25 @@ export default function Home() {
   const [prompt, setPrompt] = useState('Run the tests, fix the checkout bug with the smallest safe change, run the tests again, and summarize the fix.')
   const [deploying, setDeploying] = useState(false)
   const [message, setMessage] = useState('All systems flowing')
+  const [cue, setCue] = useState<DemoCue | null>(null)
   const active = agents.find((agent) => agent.id === selected) ?? agents[0]
 
-  function playDemo() {
+  function playDemo(startAt = 0) {
     const demo: Agent = { id: 'demo-codex', name: 'Demo Codex', role: 'Checkout repair', state: 'waiting', x: 55, y: 79, color: '#60a5fa', detail: 'Provisioning an isolated workspace' }
     setAgents((current) => [...current.filter((agent) => agent.id !== demo.id), demo])
     setSelected(demo.id)
-    setMessage('Guided demo · Daytona sandbox provisioned')
-    const progress = (delay: number, state: Agent['state'], detail: string, notice: string) => window.setTimeout(() => {
-      setAgents((current) => current.map((agent) => agent.id === demo.id ? { ...agent, state, detail } : agent))
-      setMessage(`Guided demo · ${notice}`)
-    }, delay)
-    progress(1200, 'running', 'Running npm test · checkoutTotal fails for express delivery', 'failing test found')
-    progress(2900, 'running', 'Removing duplicate standard shipping from express orders', 'smallest safe fix in progress')
-    progress(4700, 'ready', 'npm test ✓ · 2 tests passed', 'checkout repair complete')
+    const initial = Math.min(Math.floor(startAt / 20_000), demoStages.length - 1)
+    const progress = (stage: DemoStage) => {
+      setAgents((current) => current.map((agent) => agent.id === demo.id ? { ...agent, state: stage.state, detail: stage.detail } : agent))
+      setMessage(`Guided demo · ${stage.notice}`)
+      setCue(stage.cue)
+    }
+    progress(demoStages[initial])
+    demoStages.slice(initial + 1).forEach((stage, index) => window.setTimeout(() => progress(stage), (index + 1) * 20_000))
   }
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('demo')) return
     fetch('/api/agents').then((response) => response.ok ? response.json() : []).then((live) => {
       if (!Array.isArray(live) || !live.length) return
       setAgents((current) => [...current, ...live.map((agent, index) => ({
@@ -48,7 +60,8 @@ export default function Home() {
   }, [])
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).has('demo')) window.setTimeout(playDemo, 700)
+    const chapter = Number(new URLSearchParams(window.location.search).get('demo'))
+    if (chapter) window.setTimeout(() => playDemo((Math.min(chapter, 6) - 1) * 20_000), 700)
   }, [])
 
   async function deploy() {
@@ -73,7 +86,7 @@ export default function Home() {
       <a className="brand" href="#"><span>✦</span> shephered</a>
       <div className="mission"><i /> <span>Mission control</span><b>Project: launch-day</b></div>
       <label className="provider"><span>agent</span><select value={provider} onChange={(event) => setProvider(event.target.value as 'codex' | 'claude')}><option value="codex">Codex</option><option value="claude">Claude Code</option></select></label>
-      <button className="demo" onClick={playDemo}>Play guided demo</button>
+      <button className="demo" onClick={() => playDemo()}>Play 2 min demo</button>
       <button className="deploy" onClick={deploy} disabled={deploying}>{deploying ? 'Deploying…' : 'Deploy agent'} <span>↗</span></button>
     </header>
 
@@ -91,6 +104,7 @@ export default function Home() {
         <div className="orbit orbit-a" /><div className="orbit orbit-b" /><div className="grid-glow" />
         <svg className="threads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="49" y1="42" x2="27" y2="23"/><line x1="49" y1="42" x2="25" y2="70"/><line x1="49" y1="42" x2="75" y2="21"/><line x1="49" y1="42" x2="76" y2="72"/></svg>
         {agents.map((agent, index) => <button key={agent.id} onClick={() => setSelected(agent.id)} className={`node ${selected === agent.id ? 'focus' : ''}`} style={{ left: `${agent.x}%`, top: `${agent.y}%`, '--agent': agent.color, '--delay': `${index * 0.38}s` } as React.CSSProperties}><span className="node-core" /><b>{agent.name}</b><small>{agent.role}</small></button>)}
+        {cue && <aside className="demo-cue" key={cue.chapter}><span>GUIDED DEMO · {cue.chapter}</span><strong>{cue.title}</strong><p>{cue.body}</p><i /></aside>}
         <p className="caption">Agents branch from the lead, work independently, then return evidence — every workspace is an isolated Daytona sandbox.</p>
       </section>
 
