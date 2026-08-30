@@ -1,0 +1,22 @@
+# ESP-IDF build artifacts
+build/
+managed_components/
+dependencies.lock
+sdkconfig
+sdkconfig.old
+
+# Editor & OS files
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*~
+
+# Next.js
+node_modules/
+.next/
+.env.local
+
+# Secrets & credentials
+secrets.h
+wifi_credentials.h
