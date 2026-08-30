@@ -23,6 +23,20 @@ export default function Home() {
   const [message, setMessage] = useState('All systems flowing')
   const active = agents.find((agent) => agent.id === selected) ?? agents[0]
 
+  function playDemo() {
+    const demo: Agent = { id: 'demo-codex', name: 'Demo Codex', role: 'Checkout repair', state: 'waiting', x: 55, y: 79, color: '#60a5fa', detail: 'Provisioning an isolated workspace' }
+    setAgents((current) => [...current.filter((agent) => agent.id !== demo.id), demo])
+    setSelected(demo.id)
+    setMessage('Guided demo · Daytona sandbox provisioned')
+    const progress = (delay: number, state: Agent['state'], detail: string, notice: string) => window.setTimeout(() => {
+      setAgents((current) => current.map((agent) => agent.id === demo.id ? { ...agent, state, detail } : agent))
+      setMessage(`Guided demo · ${notice}`)
+    }, delay)
+    progress(1200, 'running', 'Running npm test · checkoutTotal fails for express delivery', 'failing test found')
+    progress(2900, 'running', 'Removing duplicate standard shipping from express orders', 'smallest safe fix in progress')
+    progress(4700, 'ready', 'npm test ✓ · 2 tests passed', 'checkout repair complete')
+  }
+
   useEffect(() => {
     fetch('/api/agents').then((response) => response.ok ? response.json() : []).then((live) => {
       if (!Array.isArray(live) || !live.length) return
@@ -31,6 +45,10 @@ export default function Home() {
         x: 61 + index * 7, y: 59 + index * 8, color: '#60a5fa', detail: `Daytona sandbox ${agent.id.slice(0, 8)}`,
       }))])
     }).catch(() => undefined)
+  }, [])
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('demo')) window.setTimeout(playDemo, 700)
   }, [])
 
   async function deploy() {
@@ -55,6 +73,7 @@ export default function Home() {
       <a className="brand" href="#"><span>✦</span> shephered</a>
       <div className="mission"><i /> <span>Mission control</span><b>Project: launch-day</b></div>
       <label className="provider"><span>agent</span><select value={provider} onChange={(event) => setProvider(event.target.value as 'codex' | 'claude')}><option value="codex">Codex</option><option value="claude">Claude Code</option></select></label>
+      <button className="demo" onClick={playDemo}>Play guided demo</button>
       <button className="deploy" onClick={deploy} disabled={deploying}>{deploying ? 'Deploying…' : 'Deploy agent'} <span>↗</span></button>
     </header>
 
